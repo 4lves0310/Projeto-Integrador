@@ -12,24 +12,34 @@ public class InventoryController : MonoBehaviour
     private readonly List<Slot> slots = new List<Slot>();
     private bool initialized;
 
-    void Start()
+    void Awake()
     {
         try { InitializeInventory(); }
         catch (Exception error) { Debug.LogError(error.Message, this); }
     }
 
-    // Funciona também quando o painel está inativo e seu Start ainda não rodou.
     public void InitializeInventory()
     {
         if (initialized) return;
         if (inventoryPanel == null || slotPrefab == null || slotCount <= 0 ||
             slotPrefab.GetComponent<Slot>() == null)
-            throw new InvalidOperationException("Configure painel, prefab e quantidade de slots.");
+            throw new InvalidOperationException("Configure painel, prefab e quantidade de slots no InventoryController.");
+
         ValidateCatalog();
+
+        // Limpa slots residuais se houver
+        foreach (Transform child in inventoryPanel.transform)
+        {
+            if (child.GetComponent<Slot>() != null)
+                Destroy(child.gameObject);
+        }
+        slots.Clear();
+
         for (int i = 0; i < slotCount; i++)
             slots.Add(Instantiate(slotPrefab, inventoryPanel.transform).GetComponent<Slot>());
+
         initialized = true;
-        // Mantém os itens iniciais do projeto original.
+
         for (int i = 0; i < slots.Count && i < itemPrefabs.Length; i++)
             if (itemPrefabs[i] != null)
                 CreateItem(itemPrefabs[i], slots[i], itemPrefabs[i].GetComponent<ItemData>().quantity);
@@ -47,18 +57,21 @@ public class InventoryController : MonoBehaviour
             if (data == null || string.IsNullOrWhiteSpace(data.itemId) || data.quantity <= 0 ||
                 prefab.GetComponent<RectTransform>() == null)
                 throw new InvalidOperationException("Configure ItemData e RectTransform em " + prefab.name);
-            if (!ids.Add(data.itemId))
+            if (!ids.Add(data.itemId.Trim()))
                 throw new InvalidOperationException("ID de item repetido: " + data.itemId);
         }
     }
 
     public GameObject FindItemPrefab(string itemId)
     {
+        if (string.IsNullOrWhiteSpace(itemId)) return null;
+        string cleanId = itemId.Trim();
+
         foreach (GameObject prefab in itemPrefabs)
         {
             if (prefab == null) continue;
             ItemData data = prefab.GetComponent<ItemData>();
-            if (data != null && data.itemId == itemId) return prefab;
+            if (data != null && data.itemId.Trim() == cleanId) return prefab;
         }
         return null;
     }
@@ -71,35 +84,31 @@ public class InventoryController : MonoBehaviour
         {
             GameObject item = slots[i].currentItem;
             if (item == null) continue;
+
             if (item.transform.parent != slots[i].transform)
-                throw new InvalidOperationException("Solte o item antes de salvar.");
+            {
+                item.transform.SetParent(slots[i].transform);
+                item.GetComponent<RectTransform>().anchoredPosition = Vector2.zero;
+            }
+
             ItemData data = item.GetComponent<ItemData>();
             if (data == null || data.quantity <= 0 || FindItemPrefab(data.itemId) == null)
-                throw new InvalidOperationException("Item sem cadastro válido: " + item.name);
-            items.Add(new ItemSaveData {
-                itemId = data.itemId, quantity = data.quantity, slotIndex = i
+                continue;
+
+            items.Add(new ItemSaveData
+            {
+                itemId = data.itemId.Trim(),
+                quantity = data.quantity,
+                slotIndex = i
             });
         }
         return items;
     }
 
-    public void ValidateInventoryData(List<ItemSaveData> items)
-    {
-        InitializeInventory();
-        if (items == null) throw new InvalidOperationException("Lista de itens ausente no save.");
-        HashSet<int> occupied = new HashSet<int>();
-        foreach (ItemSaveData item in items)
-        {
-            if (item == null || item.slotIndex < 0 || item.slotIndex >= slots.Count ||
-                item.quantity <= 0 || !occupied.Add(item.slotIndex) || FindItemPrefab(item.itemId) == null)
-                throw new InvalidOperationException("O save contém um item ou slot inválido.");
-        }
-    }
-
     public void LoadInventoryData(List<ItemSaveData> items)
     {
-        // Valida tudo antes de remover os itens atuais.
-        ValidateInventoryData(items);
+        InitializeInventory();
+
         foreach (Slot slot in slots)
         {
             if (slot.currentItem == null) continue;
@@ -107,41 +116,86 @@ public class InventoryController : MonoBehaviour
             Destroy(slot.currentItem);
             slot.currentItem = null;
         }
+
+        if (items == null) return;
+
         foreach (ItemSaveData item in items)
-            CreateItem(FindItemPrefab(item.itemId), slots[item.slotIndex], item.quantity);
+        {
+            if (item == null || item.slotIndex < 0 || item.slotIndex >= slots.Count || item.quantity <= 0)
+                continue;
+
+            GameObject prefab = FindItemPrefab(item.itemId);
+            if (prefab == null)
+            {
+                Debug.LogWarning("Item do save nao encontrado na lista Item Prefabs: " + item.itemId);
+                continue;
+            }
+
+            CreateItem(prefab, slots[item.slotIndex], item.quantity);
+        }
     }
 
     private void CreateItem(GameObject prefab, Slot slot, int quantity)
     {
         GameObject item = Instantiate(prefab, slot.transform);
-        item.GetComponent<ItemData>().quantity = quantity;
+        ItemData data = item.GetComponent<ItemData>();
+        data.itemId = data.itemId.Trim();
+        data.quantity = quantity;
         item.GetComponent<RectTransform>().anchoredPosition = Vector2.zero;
         slot.currentItem = item;
     }
-    
-public bool AddItemToInventory(GameObject prefab, int quantity)
-{
-    InitializeInventory();
 
-    if (prefab == null || quantity <= 0)
-        return false;
-
-    ItemData data = prefab.GetComponent<ItemData>();
-
-    if (data == null || FindItemPrefab(data.itemId) == null)
-        return false;
-
-    foreach (Slot slot in slots)
+    public bool AddItemToInventory(GameObject prefab, int quantity)
     {
-        if (slot.currentItem == null)
+        InitializeInventory();
+
+        if (prefab == null || quantity <= 0)
         {
-            CreateItem(prefab, slot, quantity);
-            return true;
+            Debug.LogWarning("AddItemToInventory: Prefab nulo ou quantidade invalida.");
+            return false;
         }
+
+        ItemData data = prefab.GetComponent<ItemData>();
+        if (data == null || string.IsNullOrWhiteSpace(data.itemId))
+        {
+            Debug.LogWarning("AddItemToInventory: O prefab " + prefab.name + " nao tem ItemData com itemId.");
+            return false;
+        }
+
+        GameObject catalogPrefab = FindItemPrefab(data.itemId);
+        if (catalogPrefab == null)
+        {
+            Debug.LogError($"ERRO: O item '{data.itemId}' ({prefab.name}) NAO esta na lista 'Item Prefabs' do InventoryController! Arraste ele para la no Inspector.");
+            return false;
+        }
+
+        string cleanId = data.itemId.Trim();
+
+        // 1. Tenta empilhar se já existir um item com o mesmo ID na mochila
+        foreach (Slot slot in slots)
+        {
+            if (slot.currentItem != null)
+            {
+                ItemData slotData = slot.currentItem.GetComponent<ItemData>();
+                if (slotData != null && slotData.itemId.Trim() == cleanId)
+                {
+                    slotData.quantity += quantity;
+                    return true;
+                }
+            }
+        }
+
+        // 2. Se não existir, coloca no primeiro slot vazio
+        foreach (Slot slot in slots)
+        {
+            if (slot.currentItem == null)
+            {
+                CreateItem(catalogPrefab, slot, quantity);
+                return true;
+            }
+        }
+
+        Debug.LogWarning("Inventario cheio! Nao foi possivel receber o item.");
+        return false;
     }
-
-    Debug.LogWarning("Inventario cheio! Nao foi possivel receber o item.");
-    return false;
-}
-
 }

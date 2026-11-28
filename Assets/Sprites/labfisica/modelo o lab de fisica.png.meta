@@ -156,7 +156,8 @@ TextureImporter:
     edges: []
     weights: []
     secondaryTextures: []
-    nameFileIdTable: {}
+    nameFileIdTable:
+      modelo o lab de fisica_0: -1669124085745918025
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

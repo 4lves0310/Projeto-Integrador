@@ -2,12 +2,13 @@ using UnityEngine;
 
 public class VerificadorInventario : MonoBehaviour
 {
-    [Tooltip("Arraste aqui o objeto que contem todos os Slots do inventario (ex: InventoryPanel)")]
+    [Tooltip("Opcional: arraste o InventoryPanel aqui. Se deixar vazio, ele acha sozinho pelo InventoryController.")]
     public Transform containerSlots;
 
     public int ContarItem(string itemIdAlvo)
     {
         if (string.IsNullOrWhiteSpace(itemIdAlvo)) return 0;
+        string alvoLimpo = itemIdAlvo.Trim();
 
         Slot[] slots = ObterSlots();
         int total = 0;
@@ -17,7 +18,7 @@ public class VerificadorInventario : MonoBehaviour
             if (slot != null && slot.currentItem != null)
             {
                 ItemData dados = slot.currentItem.GetComponent<ItemData>();
-                if (dados != null && dados.itemId == itemIdAlvo)
+                if (dados != null && !string.IsNullOrWhiteSpace(dados.itemId) && dados.itemId.Trim() == alvoLimpo)
                 {
                     total += dados.quantity;
                 }
@@ -37,6 +38,7 @@ public class VerificadorInventario : MonoBehaviour
         if (!TemItem(itemIdAlvo, quantidadeNecessaria))
             return false;
 
+        string alvoLimpo = itemIdAlvo.Trim();
         Slot[] slots = ObterSlots();
         int restante = quantidadeNecessaria;
 
@@ -47,7 +49,7 @@ public class VerificadorInventario : MonoBehaviour
             if (slot != null && slot.currentItem != null)
             {
                 ItemData dados = slot.currentItem.GetComponent<ItemData>();
-                if (dados != null && dados.itemId == itemIdAlvo)
+                if (dados != null && !string.IsNullOrWhiteSpace(dados.itemId) && dados.itemId.Trim() == alvoLimpo)
                 {
                     if (dados.quantity > restante)
                     {
@@ -72,6 +74,14 @@ public class VerificadorInventario : MonoBehaviour
         if (containerSlots != null)
             return containerSlots.GetComponentsInChildren<Slot>(true);
 
-        return FindObjectsOfType<Slot>(true);
+        InventoryController inv = FindFirstObjectByType<InventoryController>(FindObjectsInactive.Include);
+        if (inv != null)
+        {
+            inv.InitializeInventory();
+            if (inv.inventoryPanel != null)
+                return inv.inventoryPanel.GetComponentsInChildren<Slot>(true);
+        }
+
+        return FindObjectsByType<Slot>(FindObjectsInactive.Include, FindObjectsSortMode.None);
     }
 }
