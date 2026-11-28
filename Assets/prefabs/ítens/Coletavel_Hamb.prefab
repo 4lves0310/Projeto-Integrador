@@ -46,6 +46,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6d9aaad8edc600348a91b598498bc998, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  coletavelId: 
   itemUIPrefab: {fileID: 2870399207058084215, guid: a8d66c0cdffaff54fa9438a22fedabaa, type: 3}
   quantidade: 1
   precisaApertarE: 1
@@ -91,8 +92,8 @@ SpriteRenderer:
   m_AutoUVMaxDistance: 0.5
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
-  m_SortingLayerID: -483387379
-  m_SortingLayer: 3
+  m_SortingLayerID: 1985304551
+  m_SortingLayer: 4
   m_SortingOrder: 0
   m_Sprite: {fileID: 6821745833314929579, guid: 854a05bc2d8745e42b141cb869b40045, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}

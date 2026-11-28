@@ -38,14 +38,10 @@ public class SaveController : MonoBehaviour
     private void UpdateInterface(string message)
     {
         if (statusText != null)
-        {
             statusText.text = message;
-        }
 
         if (continueButton != null)
-        {
             continueButton.interactable = HasSave() && !IsLoading;
-        }
     }
 
     public static void Report(string message, bool error = false)
@@ -53,13 +49,9 @@ public class SaveController : MonoBehaviour
         lastStatus = message;
 
         if (error)
-        {
             Debug.LogError(message);
-        }
         else
-        {
             Debug.Log(message);
-        }
 
         StatusChanged?.Invoke(message);
     }
@@ -98,20 +90,15 @@ public class SaveController : MonoBehaviour
 
     public void NewGame()
     {
-        if (IsLoading)
-        {
-            return;
-        }
+        if (IsLoading) return;
 
         if (!Application.CanStreamedLevelBeLoaded(firstSceneName))
         {
-            Report(
-                "Adicione a cena nas Build Settings: " + firstSceneName,
-                true
-            );
+            Report("Adicione a cena nas Build Settings: " + firstSceneName, true);
             return;
         }
 
+        Time.timeScale = 1f;
         ItemColetavel.ColetadosNaSessao.Clear();
         SaveLoadOperation.Begin(firstSceneName, null);
     }
@@ -123,10 +110,7 @@ public class SaveController : MonoBehaviour
 
     public void LoadGame()
     {
-        if (IsLoading)
-        {
-            return;
-        }
+        if (IsLoading) return;
 
         try
         {
@@ -137,41 +121,31 @@ public class SaveController : MonoBehaviour
                 : data.sceneName;
 
             if (!Application.CanStreamedLevelBeLoaded(sceneName))
-            {
-                throw new InvalidOperationException(
-                    "Adicione a cena nas Build Settings: " + sceneName
-                );
-            }
+                throw new InvalidOperationException("Adicione a cena nas Build Settings: " + sceneName);
 
+            Time.timeScale = 1f;
             AplicarColetadosAntesDaCena(data);
             SaveLoadOperation.Begin(sceneName, data);
         }
         catch (Exception error)
         {
+            IsLoading = false;
             Report("Não foi possível carregar: " + error.Message, true);
         }
     }
 
     public void DeleteSave()
     {
-        if (IsLoading)
-        {
-            return;
-        }
+        if (IsLoading) return;
 
         try
         {
             if (File.Exists(SaveLocation))
-            {
                 File.Delete(SaveLocation);
-            }
 
             string temporary = SaveLocation + ".tmp";
-
             if (File.Exists(temporary))
-            {
                 File.Delete(temporary);
-            }
 
             ItemColetavel.ColetadosNaSessao.Clear();
             Report("Save excluído!");
@@ -185,10 +159,7 @@ public class SaveController : MonoBehaviour
 
     public void ReturnToMenu()
     {
-        if (IsLoading)
-        {
-            return;
-        }
+        if (IsLoading) return;
 
         if (!Application.CanStreamedLevelBeLoaded("Menu"))
         {
@@ -202,10 +173,7 @@ public class SaveController : MonoBehaviour
 
     public void SaveAndQuit()
     {
-        if (IsLoading)
-        {
-            return;
-        }
+        if (IsLoading) return;
 
         try
         {
@@ -227,20 +195,14 @@ public class SaveController : MonoBehaviour
     private static SaveData ReadSave()
     {
         if (!File.Exists(SaveLocation))
-        {
-            throw new FileNotFoundException(
-                "Nenhum jogo salvo foi encontrado."
-            );
-        }
+            throw new FileNotFoundException("Nenhum jogo salvo foi encontrado.");
 
         string json = File.ReadAllText(SaveLocation);
 
         if (string.IsNullOrWhiteSpace(json) ||
             !json.TrimStart().StartsWith("{") ||
             !json.Contains("\"playerPosition\""))
-        {
             throw new InvalidDataException("Arquivo de save inválido.");
-        }
 
         SaveData data = JsonUtility.FromJson<SaveData>(json);
 
@@ -248,33 +210,21 @@ public class SaveController : MonoBehaviour
             !IsFinite(data.playerPosition.x) ||
             !IsFinite(data.playerPosition.y) ||
             !IsFinite(data.playerPosition.z))
-        {
             throw new InvalidDataException("Posição inválida no save.");
-        }
 
         if (!json.Contains("\"items\""))
-        {
             data.items = null;
-        }
         else if (data.items == null)
-        {
             throw new InvalidDataException("Inventário inválido no save.");
-        }
 
         if (data.collectedItems == null)
-        {
             data.collectedItems = new List<string>();
-        }
 
         if (data.completedQuests == null)
-        {
             data.completedQuests = new List<string>();
-        }
 
         if (data.questLevel <= 0)
-        {
             data.questLevel = 1;
-        }
 
         return data;
     }
@@ -287,14 +237,8 @@ public class SaveController : MonoBehaviour
     private static GameObject FindPlayer()
     {
         GameObject player = GameObject.FindGameObjectWithTag("Player");
-
         if (player == null)
-        {
-            throw new InvalidOperationException(
-                "Jogador com a tag Player não encontrado."
-            );
-        }
-
+            throw new InvalidOperationException("Jogador com a tag Player não encontrado.");
         return player;
     }
 
@@ -306,28 +250,21 @@ public class SaveController : MonoBehaviour
                 FindObjectsSortMode.None
             );
 
+        // 1. Prioriza o inventário da cena ativa (mesmo se o objeto pai/painel estiver inativo)
         foreach (InventoryController inventory in inventories)
         {
-            if (inventory != null &&
-                inventory.gameObject.scene == SceneManager.GetActiveScene() &&
-                inventory.isActiveAndEnabled)
-            {
+            if (inventory != null && inventory.gameObject.scene == SceneManager.GetActiveScene())
                 return inventory;
-            }
         }
 
+        // 2. Fallback para qualquer inventário carregado
         foreach (InventoryController inventory in inventories)
         {
-            if (inventory != null && inventory.isActiveAndEnabled)
-            {
+            if (inventory != null)
                 return inventory;
-            }
         }
 
-        throw new InvalidOperationException(
-            "InventoryController não encontrado. " +
-            "Verifique se o inventário existe e está habilitado."
-        );
+        throw new InvalidOperationException("InventoryController não encontrado na cena.");
     }
 
     private static QuestManager FindQuestManager()
@@ -352,8 +289,7 @@ public class SaveController : MonoBehaviour
     private static void AplicarColetadosAntesDaCena(SaveData data)
     {
         ItemColetavel.ColetadosNaSessao.Clear();
-        if (data == null || data.collectedItems == null)
-            return;
+        if (data == null || data.collectedItems == null) return;
 
         foreach (string id in data.collectedItems)
         {
@@ -381,25 +317,29 @@ public class SaveController : MonoBehaviour
         };
 
         string temporary = SaveLocation + ".tmp";
-
-        File.WriteAllText(
-            temporary,
-            JsonUtility.ToJson(data, true)
-        );
+        File.WriteAllText(temporary, JsonUtility.ToJson(data, true));
 
         if (File.Exists(SaveLocation))
-        {
             File.Replace(temporary, SaveLocation, null);
-        }
         else
-        {
             File.Move(temporary, SaveLocation);
-        }
     }
 
     internal static void Restore(SaveData data)
     {
+        Time.timeScale = 1f;
         AplicarColetadosAntesDaCena(data);
+
+        // Garante que os Canvas da cena ativa estejam ligados
+        Canvas[] canvases = UnityEngine.Object.FindObjectsByType<Canvas>(
+            FindObjectsInactive.Include,
+            FindObjectsSortMode.None
+        );
+        foreach (Canvas c in canvases)
+        {
+            if (c != null && c.gameObject.scene == SceneManager.GetActiveScene())
+                c.gameObject.SetActive(true);
+        }
 
         GameObject player = FindPlayer();
         InventoryController inventory = FindInventory();
@@ -408,14 +348,10 @@ public class SaveController : MonoBehaviour
         inventory.InitializeInventory();
 
         if (data.items != null)
-        {
             inventory.LoadInventoryData(data.items);
-        }
 
         if (questManager != null)
-        {
             questManager.RestaurarEstado(data.questLevel, data.completedQuests, data.activeQuest);
-        }
 
         ItemColetavel[] coletaveisNaCena = UnityEngine.Object.FindObjectsByType<ItemColetavel>(
             FindObjectsInactive.Include,
@@ -434,14 +370,9 @@ public class SaveController : MonoBehaviour
         player.transform.position = data.playerPosition;
 
         Rigidbody2D body = player.GetComponent<Rigidbody2D>();
-
         if (body != null)
         {
-            body.position = new Vector2(
-                data.playerPosition.x,
-                data.playerPosition.y
-            );
-
+            body.position = new Vector2(data.playerPosition.x, data.playerPosition.y);
             body.velocity = Vector2.zero;
         }
     }
