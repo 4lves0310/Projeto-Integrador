@@ -187,7 +187,7 @@ SpriteRenderer:
   m_Size: {x: 4, y: 4}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
-  m_WasSpriteAssigned: 1
+  m_WasSpriteAssigned: 0
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
 --- !u!4 &592041126
@@ -538,6 +538,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   moveSpeed: 8.5
+  passoAudioSource: {fileID: 0}
+  sonsDePasso: []
+  intervaloPasso: 0.35
+  volumePasso: 0.7
 --- !u!114 &1920294895
 MonoBehaviour:
   m_ObjectHideFlags: 0
