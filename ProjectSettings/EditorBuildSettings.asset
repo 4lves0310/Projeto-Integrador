@@ -14,11 +14,11 @@ EditorBuildSettings:
   - enabled: 0
     path: Assets/Scenes/SampleScene.unity
     guid: 2cda990e2423bbf4892e6590ba056729
-  - enabled: 1
+  - enabled: 0
     path: Assets/Scenes/Secretaria.unity
     guid: 9dd9db182a0ca164b936f57987568fdf
   - enabled: 1
     path: Assets/Scenes/SegundoAndar.unity
-    guid: a70a664829a1e3043955203672506e2f
+    guid: d6b62d25473791c48a1cf5b854a14b11
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0
